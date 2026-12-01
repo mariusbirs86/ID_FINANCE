@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_sql_employee_queries",
+  "source_file": "ID_FINANCE_test.sas",
+  "source_blob_sha": "aadc99f3eeae17f9363b839db14763db630455f4",
+  "source_commit": "70d63f8ec4f307eb2d93ba57b0cdfde10834ddd5",
+  "notes": "Their five PROC SQL employee/department queries, byte-identical; inline datalines, no edits."
+}

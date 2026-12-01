@@ -1,0 +1,110 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          ***********************************************************;
+5          * THE MACRO IS TO RESPOND AT SQL TASK FOR IDFINANCE       *;
+6          * AUTH: MARIUS BIRSAN, 11jul2023                          *;
+7          * ------------------------------------------------------- *;
+8          *REQ:
+9          /*
+10
+11         a) Select a list of employees with the salary greater than their line manager’s (chief’s)
+12         b) Select a list of employees with max salary within their department
+13         c) Select a list of all departments with no more than 3 employees each
+14         d) Select a list of employees who do not have a manager working in the same department
+15         e) Select the departments with max salary (sum of salaries of all employees)
+16
+17         */
+18
+19         * ------------------------------------------------------- *;
+20         * CONTACT:                                                *;
+21         *  marius.birsan86@gmail.com                              *;
+22         ***********************************************************;
+23
+24         data DEPARTAMNET;
+25         	infile datalines delimiter='#';
+26         	input ID 4. NAME $;
+27         	datalines;
+41         ;
+42
+NOTE: DATA WORK.DEPARTAMNET
+
+NOTE: Processing inline DATALINES (13 lines)
+
+NOTE: The data set WORK.DEPARTAMNET has 13 observations and 2 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+43         data EMPLOYEE;
+44         	infile datalines delimiter='#';
+45         	input ID DEPARTMENT_ID CHIEF_ID NAME $ SALARY;
+46         	datalines;
+60         	;
+61
+NOTE: DATA WORK.EMPLOYEE
+
+NOTE: Processing inline DATALINES (13 lines)
+
+NOTE: The data set WORK.EMPLOYEE has 13 observations and 5 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+62         	/* 	a) Select a list of employees with the salary greater than their line manager’s (chief’s)  */
+63         PROC SQL;
+64         	SELECT DISTINCT K1.ID FROM WORK.EMPLOYEE K1 INNER JOIN (SELECT DISTINCT
+65         		MAX(T1.SALARY) AS MAX_SALARY, T1.DEPARTMENT_ID FROM WORK.EMPLOYEE T1 GROUP BY
+66         		T1.DEPARTMENT_ID)K2 ON K1.SALARY=K2.MAX_SALARY AND
+67         		K1.DEPARTMENT_ID=K2.DEPARTMENT_ID WHERE K1.ID<>K1.CHIEF_ID;
+68         QUIT;
+NOTE: PROC SQL 
+
+NOTE: PROC SQL statement used.
+69
+70         /* b) Select a list of employees with max salary within their department  */
+71         PROC SQL;
+72         	SELECT DISTINCT K1.ID FROM WORK.EMPLOYEE K1 INNER JOIN (SELECT DISTINCT
+73         		MAX(T1.SALARY) AS MAX_SALARY, T1.DEPARTMENT_ID FROM WORK.EMPLOYEE T1 GROUP BY
+74         		T1.DEPARTMENT_ID)K2 ON K1.SALARY=K2.MAX_SALARY AND
+75         		K1.DEPARTMENT_ID=K2.DEPARTMENT_ID;
+76         QUIT;
+NOTE: PROC SQL 
+
+NOTE: PROC SQL statement used.
+77
+78         /* c) Select a list of all departments with no more than 3 employees each  */
+79
+80
+81         %let param_nb_emp=3;
+82
+83         /*we  could put in this parameter whatever number is requested*/
+84         PROC SQL;
+85         	SELECT DISTINCT K1.DEPARTMENT_ID FROM WORK.EMPLOYEE K1 GROUP BY
+86         		K1.DEPARTMENT_ID HAVING COUNT(K1.ID)>&param_nb_emp.;
+87         QUIT;
+NOTE: PROC SQL 
+
+NOTE: PROC SQL statement used.
+88
+89         /* d) Select a list of employees who do not have a manager working in the same department  */
+90         PROC SQL;
+91         	CREATE TABLE EMP_DIFF_MNG AS SELECT DISTINCT T1.ID FROM WORK.EMPLOYEE T1 LEFT
+92         		JOIN (SELECT DISTINCT K1.DEPARTMENT_ID, K1.CHIEF_ID FROM WORK.EMPLOYEE K1
+93         		WHERE K1.ID=K1.CHIEF_ID) T2 ON T1.DEPARTMENT_ID=T2.DEPARTMENT_ID AND
+94         		T1.CHIEF_ID=T2.CHIEF_ID WHERE T2.DEPARTMENT_ID IS MISSING;
+95         QUIT;
+NOTE: PROC SQL 
+
+NOTE: Table WORK.EMP_DIFF_MNG created, with 2 rows and 1 columns.
+NOTE: PROC SQL statement used.
+96
+97         /* e) Select the departments with max salary (sum of salaries of all employees) */
+98         PROC SQL;
+99         	SELECT K1.DEPARTMENT_ID FROM(SELECT SUM(K2.SALARY) AS SUM_SAL,
+100        		K2.DEPARTMENT_ID FROM WORK.EMPLOYEE K2 GROUP BY K2.DEPARTMENT_ID)K1 WHERE
+101        		K1.SUM_SAL=(SELECT MAX (K3.SUM_SAL_) FROM (SELECT SUM(K4.SALARY)AS SUM_SAL_,
+102        		K4.DEPARTMENT_ID FROM WORK.EMPLOYEE K4 GROUP BY K4.DEPARTMENT_ID)K3);
+103        QUIT;
+NOTE: PROC SQL 
+
+NOTE: PROC SQL statement used.
